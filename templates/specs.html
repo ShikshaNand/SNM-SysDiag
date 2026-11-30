@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNM SysDiag - Technical Specs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      }
+      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      .font-mono {
+        font-family: 'Geist Mono', monospace;
+      }
+    </style>
+  </head>
+  <body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 flex flex-col min-h-screen antialiased selection:bg-zinc-200 dark:selection:bg-zinc-800 transition-colors duration-200">
+    
+    <!-- Navigation Bar -->
+    <nav class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md sticky top-0 z-50 border-b border-zinc-200 dark:border-zinc-900/80 shadow-sm">
+      <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+        <a id="nav-logo" href="/" class="flex items-center space-x-3 text-lg font-bold tracking-tight text-zinc-900 dark:text-white hover:opacity-90 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"></span>
+          <span><span class="text-blue-500">SNM</span> SysDiag</span>
+        </a>
+        <div class="flex items-center space-x-6">
+          <div class="flex items-center space-x-6 text-sm">
+            <a id="nav-home" href="/" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Home</a>
+            <a id="nav-dashboard" href="/dashboard" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Dashboard</a>
+            <a id="nav-docs" href="/docs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Docs</a>
+            <a id="nav-specs" href="/specs" class="text-zinc-900 dark:text-white font-medium">Specs</a>
+            <a id="nav-about" href="/about" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">About</a>
+          </div>
+          <button id="theme-toggle" onclick="toggleTheme()" class="text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 transition">
+            <svg id="theme-toggle-light-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.46 5.05L5.75 4.343a1 1 0 10-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+            <svg id="theme-toggle-dark-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-6 py-12 space-y-8">
+      <div class="space-y-2">
+        <h2 class="text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight border-l-4 border-blue-500 pl-4">
+          Technical Specifications
+        </h2>
+        <p class="text-zinc-500 dark:text-zinc-400 text-xs font-mono pl-5">
+          Under the Hood Architecture &amp; System Capabilities
+        </p>
+      </div>
+
+      <!-- Tech Stack -->
+      <div class="bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-8 rounded-xl shadow-sm dark:shadow-none space-y-4">
+        <h3 class="text-sm font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-widest font-mono border-b border-zinc-200 dark:border-zinc-900 pb-2">1. Technology Architecture Stack</h3>
+        <p class="text-zinc-600 dark:text-zinc-300 text-sm leading-relaxed font-mono">
+          SNM SysDiag is engineered for lightweight execution (<30MB RAM footprint).
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 text-xs font-mono">
+          <div class="bg-zinc-50 dark:bg-zinc-950 p-3 rounded-lg border border-zinc-200 dark:border-zinc-900">
+            <span class="text-zinc-400 block mb-1">BACKEND ENGINE</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">Flask (Python 3)</span>
+          </div>
+          <div class="bg-zinc-50 dark:bg-zinc-950 p-3 rounded-lg border border-zinc-200 dark:border-zinc-900">
+            <span class="text-zinc-400 block mb-1">METRICS HARVEST</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">psutil, GPUtil, py-cpuinfo</span>
+          </div>
+          <div class="bg-zinc-50 dark:bg-zinc-950 p-3 rounded-lg border border-zinc-200 dark:border-zinc-900">
+            <span class="text-zinc-400 block mb-1">FRONTEND RENDER</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">Tailwind CSS, Chart.js</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Requirements -->
+      <div class="bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-8 rounded-xl shadow-sm dark:shadow-none space-y-4">
+        <h3 class="text-sm font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-widest font-mono border-b border-zinc-200 dark:border-zinc-900 pb-2">2. Operating System Requirements</h3>
+        <ul class="list-none space-y-2 text-xs font-mono text-zinc-600 dark:text-zinc-400">
+          <li class="flex justify-between border-b border-zinc-100 dark:border-zinc-900 pb-1.5">
+            <span>Supported Platform:</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">Windows 10 / Windows 11</span>
+          </li>
+          <li class="flex justify-between border-b border-zinc-100 dark:border-zinc-900 pb-1.5">
+            <span>Python Environment:</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">Python 3.8 or above</span>
+          </li>
+          <li class="flex justify-between pb-0.5">
+            <span>Graphics Telemetry:</span>
+            <span class="text-zinc-800 dark:text-zinc-200 font-semibold">NVIDIA GPU (with nvidia-smi PATH)</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Component-Based Tier Scoring Logic -->
+      <div class="bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-8 rounded-xl shadow-sm dark:shadow-none space-y-4">
+        <h3 class="text-sm font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-widest font-mono border-b border-zinc-200 dark:border-zinc-900 pb-2">3. Hardware Score Algorithm</h3>
+        <p class="text-zinc-600 dark:text-zinc-300 text-xs leading-relaxed font-mono">
+          The benchmark utilizes a Component-Based Tier &amp; Micro-Benchmark formula (Max 100 points) to evaluate your system's peak capacity once at startup:
+        </p>
+        <div class="space-y-4 text-xs font-mono text-zinc-600 dark:text-zinc-400 pt-2">
+          <div class="border-b border-zinc-100 dark:border-zinc-900 pb-3">
+            <strong class="text-zinc-800 dark:text-zinc-200 text-sm font-sans block mb-1">⚡ CPU Score (Max 40 points)</strong>
+            <p class="leading-relaxed">Hybrid evaluation system. Combines a single-core math prime calculation test (computing primes up to 50,000 at startup, Max 20 points) with regex-based generation parsing (parsing model numbers like i3-14100 as 14th gen, Ryzen 5 7600 as 7th gen to assign multiplier weights, Max 12 points) and logical processor thread scaling (Max 8 points). This solves the generational gap (e.g. 14th gen i3 correctly outscores 4th gen i7).</p>
+          </div>
+          <div class="border-b border-zinc-100 dark:border-zinc-900 pb-3">
+            <strong class="text-zinc-800 dark:text-zinc-200 text-sm font-sans block mb-1">🎮 GPU Score (Max 30 points)</strong>
+            <p class="leading-relaxed">Evaluated dynamically based on parsed graphics card generation series (e.g., RTX 40-series vs GTX 10-series, Max 12 points), model class tier (e.g. 90/80/70 class level indicators, Max 12 points), and onboard dedicated VRAM footprint (Max 6 points). Fallbacks assign points based on total VRAM size for unknown cards. This solves the VRAM gap (e.g. RTX 4060 8GB correctly outscores GTX 1070 8GB).</p>
+          </div>
+          <div class="border-b border-zinc-100 dark:border-zinc-900 pb-3">
+            <strong class="text-zinc-800 dark:text-zinc-200 text-sm font-sans block mb-1">💾 RAM Score (Max 30 points)</strong>
+            <p class="leading-relaxed">Assigned based on total physical memory footprint: >=64GB (30 points), >=32GB (27 points), >=16GB (20 points), >=8GB (12 points).</p>
+          </div>
+          <div>
+            <strong class="text-zinc-800 dark:text-zinc-200 text-sm font-sans block mb-1">🔒 Static Score Reliability</strong>
+            <p class="leading-relaxed">Scores are calculated once at startup and cached. Real-time dynamic penalties are excluded to ensure the hardware rating remains constant and represents your PC's peak capability, avoiding confusion under system load.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-900 py-6 text-center text-xs text-zinc-500 mt-auto font-mono">
+      <div class="max-w-5xl mx-auto px-6 text-zinc-500">
+        SNM SysDiag &bull; Local System Telemetry Platform
+      </div>
+    </footer>
+
+    <!-- Script logic -->
+    <script>
+      function updateThemeIcons() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        if (isDark) {
+          lightIcon.classList.remove('hidden');
+          darkIcon.classList.add('hidden');
+        } else {
+          lightIcon.classList.add('hidden');
+          darkIcon.classList.remove('hidden');
+        }
+      }
+      
+      function toggleTheme() {
+        if (document.documentElement.classList.contains('dark')) {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        updateThemeIcons();
+      }
+      
+      updateThemeIcons();
+    </script>
+  </body>
+</html>

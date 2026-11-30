@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SysDiag - Telemetry Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      // Configure Tailwind CDN dark mode
+      tailwind.config = {
+        darkMode: 'class',
+      }
+      // Execute immediately to prevent flash
+      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+    <!-- Premium human-designed typography configuration -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      .font-mono {
+        font-family: 'Geist Mono', monospace;
+      }
+      /* Custom Premium Minimalist Scrollbars */
+      ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d4d4d8; /* zinc-300 for light mode */
+        border-radius: 9999px;
+      }
+      .dark ::-webkit-scrollbar-thumb {
+        background: #3f3f46; /* zinc-700 for dark mode */
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #a1a1aa; /* zinc-400 */
+      }
+      .dark ::-webkit-scrollbar-thumb:hover {
+        background: #52525b; /* zinc-600 */
+      }
+      /* For Firefox */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: #d4d4d8 transparent;
+      }
+      .dark * {
+        scrollbar-color: #3f3f46 transparent;
+      }
+      /* Hide scrollbar for storage volumes list specifically */
+      #disk_volumes_list::-webkit-scrollbar {
+        display: none;
+      }
+      #disk_volumes_list {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+      }
+    </style>
+  </head>
+  <body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans flex flex-col min-h-screen overflow-x-hidden antialiased selection:bg-zinc-200 dark:selection:bg-zinc-800 transition-colors duration-200">
+    
+    <!-- Top Telemetry Status Bar -->
+    <nav class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md sticky top-0 z-50 border-b border-zinc-200 dark:border-zinc-900/80 shadow-sm">
+      <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <!-- Logo with Status Indicator -->
+        <a id="nav-logo" href="/" class="flex items-center space-x-3 text-lg font-bold tracking-tight text-zinc-900 dark:text-white hover:opacity-90 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"></span>
+          <span><span class="text-blue-500">SNM</span> SysDiag</span>
+        </a>
+        <!-- Nav Links + Theme Toggle -->
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-6 text-sm">
+            <a id="nav-home" href="/" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Home</a>
+            <a id="nav-dashboard" href="/dashboard" class="text-zinc-900 dark:text-white font-medium">Dashboard</a>
+            <a id="nav-docs" href="/docs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Docs</a>
+            <a id="nav-specs" href="/specs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Specs</a>
+            <a id="nav-about" href="/about" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">About</a>
+          </div>
+
+          <button onclick="launchOSD()" class="bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-xs px-3 py-1.5 rounded-lg font-semibold font-mono transition duration-150">
+            Mini OSD
+          </button>
+
+          <!-- Theme Switcher Button -->
+          <button id="theme-toggle" onclick="toggleTheme()" class="text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 transition">
+            <!-- Sun Icon (shows in dark mode) -->
+            <svg id="theme-toggle-light-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.46 5.05L5.75 4.343a1 1 0 10-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+            <!-- Moon Icon (shows in light mode) -->
+            <svg id="theme-toggle-dark-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Workspace Container -->
+    <div class="flex-grow max-w-6xl w-full mx-auto px-6 py-8 space-y-6">
+
+      <!-- Action Panel: Score and System Optimizer -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        
+        <!-- Score Card (7 Cols) -->
+        <div class="md:col-span-7 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl flex flex-col justify-between shadow-sm dark:shadow-none">
+          <div class="flex justify-between items-start">
+            <div>
+              <h2 class="text-xs font-bold text-zinc-500 uppercase tracking-widest font-mono">Hardware Score</h2>
+              <p class="text-zinc-500 dark:text-zinc-400 text-xs mt-1">Overall hardware configuration performance benchmark.</p>
+            </div>
+            <div id="score" class="text-4xl font-extrabold text-blue-600 dark:text-blue-500 bg-zinc-50 dark:bg-zinc-900 px-4 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-900 font-mono shadow-inner">
+              0
+            </div>
+          </div>
+          
+          <!-- Score Metrics Breakdown -->
+          <div class="grid grid-cols-4 gap-4 text-xs font-mono border-t border-zinc-200 dark:border-zinc-900/80 pt-4 mt-4 text-zinc-500 dark:text-zinc-400">
+            <div>
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-600 block">CPU POINTS</span>
+              <span id="pts_cpu" class="text-zinc-800 dark:text-zinc-200 font-bold">0</span>/40
+            </div>
+            <div>
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-600 block">RAM POINTS</span>
+              <span id="pts_ram" class="text-zinc-800 dark:text-zinc-200 font-bold">0</span>/30
+            </div>
+            <div>
+              <span class="text-[10px] text-zinc-400 dark:text-zinc-600 block">GPU POINTS</span>
+              <span id="pts_gpu" class="text-zinc-800 dark:text-zinc-200 font-bold">0</span>/30
+            </div>
+            <div>
+              <span class="text-[10px] text-red-500/80 block">PENALTIES</span>
+              -<span id="pts_penalty" class="text-red-500 dark:text-red-400 font-bold">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Action Panel (5 Cols) -->
+        <div class="md:col-span-5 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl flex flex-col justify-between shadow-sm dark:shadow-none">
+          <div>
+            <h2 class="text-xs font-bold text-zinc-500 uppercase tracking-widest font-mono">System Actions</h2>
+            <p class="text-zinc-500 dark:text-zinc-400 text-xs mt-1">Flush active standby memory caches, purge system temporary files, or generate hardware reports.</p>
+          </div>
+
+          <div class="flex flex-col gap-2.5 mt-4 pt-1">
+            <div class="flex items-center gap-2">
+              <button id="btn-optimize" onclick="optimizeSystem()" class="flex-grow bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 font-semibold py-2 px-4 rounded-lg text-xs transition duration-150">
+                Optimize System
+              </button>
+              <a href="/generate_report" class="bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 font-semibold py-2 px-4 rounded-lg text-xs transition duration-150 text-center flex items-center justify-center gap-1.5">
+                Export Report
+              </a>
+            </div>
+            <!-- Optimize success state target -->
+            <div id="optimize-status" class="text-center font-mono"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Telemetry Components Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+        <!-- CPU Dashboard Card (6 Cols) -->
+        <div class="md:col-span-6 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <span id="cpu_name_label" class="text-zinc-700 dark:text-zinc-300 text-sm font-semibold truncate max-w-[70%]">Intel / AMD Processor</span>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">CPU MONITOR</span>
+          </div>
+
+          <div class="flex justify-between items-baseline">
+            <div class="text-3xl font-extrabold text-blue-500 dark:text-blue-400 font-mono">
+              <span id="cpu">0</span>%
+            </div>
+            <span class="text-[10px] text-zinc-500 font-mono">OVERALL CPU LOAD</span>
+          </div>
+
+          <!-- Dynamic Core Grid -->
+          <div class="space-y-1.5">
+            <span class="text-[10px] text-zinc-500 font-mono tracking-wider block">LOGICAL CORES UTILIZATION:</span>
+            <div id="core_grid" class="grid grid-cols-8 gap-1.5 pt-1">
+              <!-- JS builds core items here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- GPU Dashboard Card (6 Cols) -->
+        <div class="md:col-span-6 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <span id="gpu_name" class="text-zinc-700 dark:text-zinc-300 text-sm font-semibold truncate max-w-[70%]">NVIDIA Graphics Controller</span>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">GPU MONITOR</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-1">
+            <div>
+              <span class="text-[10px] text-zinc-500 font-mono block">UTILIZATION</span>
+              <span id="gpu_load" class="text-xl font-bold text-emerald-500 dark:text-emerald-400 font-mono">0%</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-zinc-500 font-mono block">TEMPERATURE</span>
+              <span id="gpu_temp" class="text-xl font-bold font-mono">0°C</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-zinc-500 font-mono block">POWER CONSUMPT.</span>
+              <span id="gpu_power" class="text-xl font-bold text-zinc-700 dark:text-zinc-300 font-mono">0 W</span>
+            </div>
+          </div>
+
+          <!-- Advanced GPU details (VRAM, Fan, Driver) -->
+          <div class="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-900/80">
+            <!-- VRAM Progress -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+                <span>VRAM Usage</span>
+                <span id="gpu_vram_txt">0 / 0 MB</span>
+              </div>
+              <div class="w-full bg-zinc-100 dark:bg-zinc-950 h-2 rounded border border-zinc-200 dark:border-zinc-900 overflow-hidden">
+                <div id="gpu_vram_bar" class="bg-emerald-500 h-full rounded" style="width: 0%"></div>
+              </div>
+            </div>
+            
+            <div class="flex justify-between text-[10px] font-mono text-zinc-500">
+              <span>Fan Speed: <span id="gpu_fan" class="text-zinc-800 dark:text-zinc-300 font-semibold">N/A</span></span>
+              <span>Driver: <span id="gpu_driver" class="text-zinc-800 dark:text-zinc-300 font-semibold">N/A</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RAM Performance Card (4 Cols) -->
+        <div class="md:col-span-4 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <span class="text-zinc-700 dark:text-zinc-300 text-sm font-semibold">System Memory</span>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">RAM</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between items-baseline">
+              <div class="text-3xl font-extrabold text-purple-600 dark:text-purple-400 font-mono">
+                <span id="ram">0</span>%
+              </div>
+              <span id="ram_used_txt" class="text-xs text-zinc-500 dark:text-zinc-400 font-mono">0.0 / 0.0 GB</span>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-zinc-100 dark:bg-zinc-950 h-2 rounded border border-zinc-200 dark:border-zinc-900 overflow-hidden">
+              <div id="ram_bar" class="bg-purple-500 h-full rounded" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage Volumes Card (4 Cols) -->
+        <div class="md:col-span-4 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <span class="text-zinc-700 dark:text-zinc-300 text-sm font-semibold">Storage Volumes</span>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">VOLUMES</span>
+          </div>
+
+          <!-- Dynamic logical drive volumes list -->
+          <div id="disk_volumes_list" class="space-y-2">
+            <!-- JS inserts disk items here -->
+          </div>
+
+          <div class="border-t border-zinc-100 dark:border-zinc-900/80 pt-2 flex justify-between text-[10px] font-mono text-zinc-500">
+            <span>Read: <span id="disk_read" class="text-yellow-600 dark:text-yellow-400 font-bold">0</span> MB/s</span>
+            <span>Write: <span id="disk_write" class="text-yellow-600 dark:text-yellow-400 font-bold">0</span> MB/s</span>
+          </div>
+        </div>
+
+        <!-- Live Network & Uptime (4 Cols) -->
+        <div class="md:col-span-4 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <span class="text-zinc-700 dark:text-zinc-300 text-sm font-semibold">Network & Uptime</span>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">GENERAL</span>
+          </div>
+          <div class="space-y-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+            <div class="flex justify-between">
+              <span class="text-zinc-400 dark:text-zinc-500">Download:</span>
+              <span id="net_recv" class="text-cyan-600 dark:text-cyan-400 font-bold">0 KB/s</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400 dark:text-zinc-500">Upload:</span>
+              <span id="net_sent" class="text-cyan-600 dark:text-cyan-400 font-bold">0 KB/s</span>
+            </div>
+            <div class="flex justify-between border-t border-zinc-100 dark:border-zinc-900/60 pt-2 text-[11px]">
+              <span class="text-zinc-400 dark:text-zinc-500">Uptime:</span>
+              <span id="uptime" class="text-emerald-600 dark:text-emerald-400 font-bold">0 mins</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Usage Chart (12 Cols) -->
+        <div class="md:col-span-12 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none">
+          <h3 class="text-xs font-bold text-zinc-500 uppercase tracking-widest font-mono mb-4">Usage Chronology (CPU & GPU %)</h3>
+          <div class="h-44">
+            <canvas id="usageChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Task Manager Card (12 Cols) -->
+        <div class="md:col-span-12 bg-white dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl shadow-sm dark:shadow-none space-y-4">
+          <div class="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            <div>
+              <h3 class="text-xs font-bold text-zinc-500 uppercase tracking-widest font-mono">System Task Manager</h3>
+              <p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">Top processes consuming system processor ticks. Terminate heavy background processes directly.</p>
+            </div>
+            <span class="text-xs bg-zinc-100 dark:bg-zinc-900 text-zinc-500 font-mono px-2 py-0.5 rounded">TASKS</span>
+          </div>
+
+          <!-- Processes headers -->
+          <div class="grid grid-cols-12 text-[10px] font-mono text-zinc-400 dark:text-zinc-500 font-bold tracking-wider px-2 uppercase">
+            <div class="col-span-6">Process Name</div>
+            <div class="col-span-2 text-center">PID</div>
+            <div class="col-span-2 text-right">CPU LOAD</div>
+            <div class="col-span-2 text-right">Action</div>
+          </div>
+
+          <!-- Process List Container -->
+          <div id="app_list" class="space-y-1.5">
+            <div class="text-center py-4 text-xs text-zinc-500 font-mono">Loading active processes...</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-900 py-6 text-center text-xs text-zinc-500 mt-auto font-mono">
+      <div class="max-w-6xl mx-auto px-6 text-zinc-500">
+        SNM SysDiag Tool &bull; Local System Telemetry Platform
+      </div>
+    </footer>
+
+    <!-- Interactive Script Logic -->
+    <script>
+      // Setup Chart.js with clean developer dark/light styling
+      const ctx = document.getElementById("usageChart").getContext("2d");
+      const usageChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: Array(20).fill(""),
+          datasets: [
+            {
+              label: "CPU Load %",
+              borderColor: "#3b82f6", // soft blue
+              backgroundColor: "rgba(59, 130, 246, 0.03)",
+              fill: true,
+              data: Array(20).fill(0),
+              tension: 0.4,
+              borderWidth: 1.5,
+              pointRadius: 0,
+            },
+            {
+              label: "GPU Load %",
+              borderColor: "#10b981", // soft emerald
+              backgroundColor: "rgba(16, 185, 129, 0.03)",
+              fill: true,
+              data: Array(20).fill(0),
+              tension: 0.4,
+              borderWidth: 1.5,
+              pointRadius: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            y: { 
+              min: 0, 
+              max: 100, 
+              ticks: { color: "#71717a", font: { family: "Geist Mono", size: 10 } },
+              grid: { color: "rgba(63, 63, 70, 0.2)" }
+            },
+            x: { 
+              grid: { display: false }
+            },
+          },
+          plugins: { 
+            legend: { 
+              labels: { 
+                color: "#a1a1aa", 
+                font: { family: "Inter", size: 11, weight: "500" } 
+              } 
+            } 
+          },
+        },
+      });
+
+      // Launch overlay popup window
+      function launchOSD() {
+        window.open(
+          "/osd",
+          "OSDWindow",
+          "width=320,height=220,frame=false,transparent=true,alwaysRaised=yes,top=50,left=50",
+        );
+      }
+
+      // Action: Terminate process by PID
+      function killProcess(pid, button) {
+        button.disabled = true;
+        button.innerText = "Killing...";
+        button.className = "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-300 dark:border-zinc-700 text-[10px] px-2 py-0.5 rounded cursor-allowed font-mono transition";
+        
+        fetch(`/kill_process/${pid}`, { method: 'POST' })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              updateData(); // immediately update list
+            } else {
+              alert("Failed to kill process: " + data.error);
+              button.disabled = false;
+              button.innerText = "End Task";
+              button.className = "bg-red-50 dark:bg-red-900/40 hover:bg-red-100 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40 text-[10px] px-2 py-0.5 rounded font-mono transition duration-150";
+            }
+          })
+          .catch(err => {
+            console.error(err);
+            button.disabled = false;
+            button.innerText = "End Task";
+          });
+      }
+
+      // Action: Flush RAM and system cache
+      function optimizeSystem() {
+        const btn = document.getElementById("btn-optimize");
+        const statusText = document.getElementById("optimize-status");
+        btn.disabled = true;
+        btn.innerText = "Optimizing...";
+        statusText.innerText = "Cleaning memory cache & flushing temp directories...";
+        statusText.className = "text-[10px] text-zinc-500 animate-pulse mt-2";
+        
+        fetch('/optimize_system', { method: 'POST' })
+          .then(res => res.json())
+          .then(data => {
+            btn.disabled = false;
+            btn.innerText = "Optimize System";
+            if (data.success) {
+              statusText.innerText = `Optimization complete! Freed ${data.freed_mb} MB of memory cache.`;
+              statusText.className = "text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-2";
+              setTimeout(() => {
+                statusText.innerText = "";
+              }, 4000);
+              updateData();
+            } else {
+              statusText.innerText = "Optimization routine failed.";
+              statusText.className = "text-[11px] text-red-500 dark:text-red-400 font-semibold mt-2";
+            }
+          })
+          .catch(err => {
+            console.error(err);
+            btn.disabled = false;
+            btn.innerText = "Optimize System";
+            statusText.innerText = "Error contacting optimize endpoint.";
+            statusText.className = "text-[11px] text-red-500 dark:text-red-400 font-semibold mt-2";
+          });
+      }
+
+      // Main Poller: Gather system telemetry
+      function updateData() {
+        fetch("/get_data")
+          .then((res) => res.json())
+          .then((data) => {
+            // General Details
+            document.getElementById("cpu_name_label").innerText = data.cpu_name;
+            document.getElementById("cpu").innerText = data.cpu;
+
+            // Memory RAM details
+            document.getElementById("ram").innerText = data.ram_pct;
+            document.getElementById("ram_used_txt").innerText = `${data.ram_used} / ${data.ram_total} GB`;
+            document.getElementById("ram_bar").style.width = data.ram_pct + "%";
+
+            // Disk read/write throughput speeds
+            document.getElementById("disk_read").innerText = data.disk_read;
+            document.getElementById("disk_write").innerText = data.disk_write;
+            // Storage Volumes space information rendering
+            let diskHtml = "";
+            if (data.disks_info && data.disks_info.length > 0) {
+              data.disks_info.forEach((disk) => {
+                diskHtml += `
+                  <div class="bg-zinc-50 dark:bg-zinc-950/80 p-2 rounded border border-zinc-200 dark:border-zinc-900 space-y-1 text-[11px] font-mono">
+                    <div class="flex justify-between items-center">
+                      <span class="text-zinc-700 dark:text-zinc-300 font-bold">${disk.device}</span>
+                      <span class="text-zinc-500 dark:text-zinc-400">${disk.free_gb} GB free / ${disk.total_gb} GB total</span>
+                    </div>
+                    <div class="w-full bg-zinc-200 dark:bg-zinc-900 h-1.5 rounded overflow-hidden">
+                      <div class="bg-amber-500 h-full rounded" style="width: ${disk.used_pct}%"></div>
+                    </div>
+                  </div>`;
+              });
+            } else {
+              diskHtml = `<div class="text-center py-2 text-zinc-600 text-xs font-mono">No storage volumes mapped.</div>`;
+            }
+            document.getElementById("disk_volumes_list").innerHTML = diskHtml;
+
+            // Network Speeds
+            document.getElementById("net_recv").innerText = data.net_recv;
+            document.getElementById("net_sent").innerText = data.net_sent;
+            document.getElementById("uptime").innerText = data.uptime + " mins";
+
+            // GPU Advanced Statistics
+            document.getElementById("gpu_name").innerText = data.gpu_info.name;
+            document.getElementById("gpu_load").innerText = data.gpu_info.load + "%";
+            document.getElementById("gpu_power").innerText = data.gpu_info.power;
+            document.getElementById("gpu_fan").innerText = data.gpu_info.fan;
+            document.getElementById("gpu_driver").innerText = data.gpu_info.driver;
+            
+            // GPU VRAM progress bar rendering
+            let vramPct = 0;
+            if (data.gpu_info.vram_total > 0) {
+              vramPct = (data.gpu_info.vram_used / data.gpu_info.vram_total) * 100;
+              document.getElementById("gpu_vram_txt").innerText = `${data.gpu_info.vram_used} / ${data.gpu_info.vram_total} MB`;
+            } else {
+              document.getElementById("gpu_vram_txt").innerText = "N/A";
+            }
+            document.getElementById("gpu_vram_bar").style.width = vramPct + "%";
+
+            // GPU Temperature styling alert pulse
+            let tempSpan = document.getElementById("gpu_temp");
+            tempSpan.innerText = data.gpu_info.temp + "°C";
+            tempSpan.className = data.gpu_info.temp > 75
+              ? "text-xl font-bold text-red-500 animate-pulse font-mono"
+              : "text-xl font-bold text-zinc-800 dark:text-zinc-100 font-mono";
+
+            // System Score & breakdown
+            document.getElementById("score").innerText = data.score;
+            document.getElementById("pts_cpu").innerText = data.breakdown.cpu_pts;
+            document.getElementById("pts_ram").innerText = data.breakdown.ram_pts;
+            document.getElementById("pts_gpu").innerText = data.breakdown.gpu_pts;
+            document.getElementById("pts_penalty").innerText = data.breakdown.penalty;
+
+            // Task Manager Processes list mapping
+            let appHtml = "";
+            if (data.top_apps && data.top_apps.length > 0) {
+              data.top_apps.forEach((app) => {
+                appHtml += `
+                  <div class="grid grid-cols-12 items-center bg-zinc-50/50 dark:bg-zinc-900/60 p-2 border border-zinc-200/80 dark:border-zinc-800/60 rounded-lg text-xs font-mono">
+                    <div class="col-span-6 text-zinc-700 dark:text-zinc-300 truncate font-semibold pr-2" title="${app.name}">${app.name}</div>
+                    <div class="col-span-2 text-center text-zinc-500">${app.pid}</div>
+                    <div class="col-span-2 text-right text-red-500 font-bold">${app.cpu}%</div>
+                    <div class="col-span-2 text-right">
+                      <button onclick="killProcess(${app.pid}, this)" class="bg-red-50 dark:bg-red-900/40 hover:bg-red-100 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40 text-[10px] px-2.5 py-0.5 rounded transition duration-150">
+                        End Task
+                      </button>
+                    </div>
+                  </div>`;
+              });
+            } else {
+              appHtml = `<div class="text-center py-4 text-zinc-600 text-xs font-mono">No processes registered.</div>`;
+            }
+            document.getElementById("app_list").innerHTML = appHtml;
+
+            // CPU Core Grid util load columns
+            let coreHtml = "";
+            data.per_core.forEach((coreLoad, index) => {
+              let colorClass = coreLoad > 85
+                ? "bg-red-500"
+                : coreLoad > 50
+                  ? "bg-yellow-500"
+                  : "bg-blue-500";
+              coreHtml += `
+                <div class="relative bg-zinc-100 dark:bg-zinc-950 p-1.5 rounded border border-zinc-200 dark:border-zinc-900 flex flex-col items-center justify-between h-14 font-mono">
+                  <div class="w-2.5 bg-zinc-200 dark:bg-zinc-900 h-6 rounded overflow-hidden relative border border-zinc-300 dark:border-zinc-800">
+                    <div class="${colorClass} absolute bottom-0 left-0 right-0" style="height: ${coreLoad}%"></div>
+                  </div>
+                  <span class="text-[9px] text-zinc-500 dark:text-zinc-500 mt-1 font-bold">${index}:${Math.round(coreLoad)}%</span>
+                </div>`;
+            });
+            document.getElementById("core_grid").innerHTML = coreHtml;
+
+            // Live usage chart dataset updating
+            usageChart.data.datasets[0].data.shift();
+            usageChart.data.datasets[0].data.push(data.cpu);
+            usageChart.data.datasets[1].data.shift();
+            usageChart.data.datasets[1].data.push(data.gpu_info.load);
+            usageChart.update();
+          })
+          .catch((err) => console.error("Telemetry update error:", err));
+      }
+
+      // Theme toggling routines for styling and Chart.js
+      function updateChartColors() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const textColor = isDark ? "#a1a1aa" : "#71717a";
+        const gridColor = isDark ? "rgba(63, 63, 70, 0.2)" : "rgba(228, 228, 231, 0.6)";
+        
+        usageChart.options.scales.y.ticks.color = textColor;
+        usageChart.options.scales.y.grid.color = gridColor;
+        usageChart.options.plugins.legend.labels.color = textColor;
+        usageChart.update();
+      }
+
+      function updateThemeIcons() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        if (isDark) {
+          lightIcon.classList.remove('hidden');
+          darkIcon.classList.add('hidden');
+        } else {
+          lightIcon.classList.add('hidden');
+          darkIcon.classList.remove('hidden');
+        }
+      }
+      
+      function toggleTheme() {
+        if (document.documentElement.classList.contains('dark')) {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        updateThemeIcons();
+        updateChartColors();
+      }
+
+      // Initial execution and repeat polling (every 1.5 seconds)
+      setInterval(updateData, 1500);
+      updateData();
+      
+      updateThemeIcons();
+      updateChartColors();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNM SysDiag OSD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background-color: rgba(9, 9, 11, 0.96); /* Obsidian dark zinc */
+        margin: 0;
+        padding: 12px;
+        overflow: hidden;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        -webkit-app-region: drag;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        border-bottom: 1px solid #18181b; /* zinc-900 border */
+        padding-bottom: 3px;
+      }
+      .label {
+        color: #71717a; /* zinc-400 equivalent */
+        font-weight: 600;
+        font-size: 13px;
+        font-family: monospace;
+      }
+      .val {
+        color: #f4f4f5; /* zinc-100 equivalent */
+        font-weight: bold;
+        font-size: 14px;
+        font-family: monospace;
+      }
+      .val-red {
+        color: #ef4444; /* red-500 */
+        font-weight: bold;
+        font-size: 14px;
+        font-family: monospace;
+        animation: pulse 1s infinite alternate;
+      }
+      @keyframes pulse {
+        from { opacity: 1; }
+        to { opacity: 0.6; }
+      }
+    </style>
+  </head>
+  <body>
+    <div style="font-size: 9px; color: #3b82f6; text-align: center; margin-bottom: 8px; letter-spacing: 1.5px; font-weight: bold; font-family: monospace;">
+      SNM SYSDIAG OVERLAY
+    </div>
+
+    <div class="row">
+      <span class="label">CPU</span><span id="osd_cpu" class="val">0%</span>
+    </div>
+    <div class="row">
+      <span class="label">RAM</span><span id="osd_ram" class="val">0%</span>
+    </div>
+    <div class="row">
+      <span class="label">GPU LOAD</span><span id="osd_gpu" class="val">0%</span>
+    </div>
+    <div class="row">
+      <span class="label">GPU TEMP</span><span id="osd_temp" class="val">0°C</span>
+    </div>
+    <div class="row" style="border: none">
+      <span class="label">DISK I/O</span><span id="osd_disk" style="color: #eab308; font-size: 13px; font-weight: bold; font-family: monospace;">0 MB/s</span>
+    </div>
+
+    <script>
+      function fetchOSD() {
+        fetch("/get_data")
+          .then((r) => r.json())
+          .then((data) => {
+            document.getElementById("osd_cpu").innerText = Math.round(data.cpu) + "%";
+            document.getElementById("osd_ram").innerText = data.ram_pct + "%";
+            
+            // Handle advanced GPU fields
+            if (data.gpu_info) {
+              document.getElementById("osd_gpu").innerText = data.gpu_info.load + "%";
+              let temp = document.getElementById("osd_temp");
+              temp.innerText = data.gpu_info.temp + "°C";
+              temp.className = data.gpu_info.temp > 75 ? "val-red" : "val";
+            }
+
+            let totalDiskSpeed = (data.disk_read + data.disk_write).toFixed(1);
+            document.getElementById("osd_disk").innerText = totalDiskSpeed + " MB/s";
+          })
+          .catch(err => console.error("OSD Fetch Error:", err));
+      }
+      setInterval(fetchOSD, 1500);
+      fetchOSD();
+    </script>
+  </body>
+</html>

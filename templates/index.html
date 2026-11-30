@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNM SysDiag - Local Hardware Diagnostics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Configure Tailwind CDN dark mode option
+      tailwind.config = {
+        darkMode: 'class',
+      }
+      // Execute immediately to prevent layout color flash on reload
+      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+    <!-- Premium human-designed typography configuration -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      .font-mono {
+        font-family: 'Geist Mono', monospace;
+      }
+    </style>
+  </head>
+  <body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 flex flex-col min-h-screen antialiased selection:bg-zinc-200 dark:selection:bg-zinc-800 transition-colors duration-200">
+    
+    <!-- Top Announcement Banner -->
+    <div class="bg-zinc-100 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800/40 text-center py-2.5 px-4 text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+      <span>Running locally on <code class="text-zinc-800 dark:text-zinc-200">http://127.0.0.1:5000</code></span>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md sticky top-0 z-50 border-b border-zinc-200 dark:border-zinc-900/80 shadow-sm">
+      <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+        <!-- Logo with Status Indicator -->
+        <a id="nav-logo" href="/" class="flex items-center space-x-3 text-lg font-bold tracking-tight text-zinc-900 dark:text-white hover:opacity-90 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"></span>
+          <span><span class="text-blue-500">SNM</span> SysDiag</span>
+        </a>
+        <!-- Nav Links + Theme Toggle -->
+        <div class="flex items-center space-x-6">
+          <div class="flex items-center space-x-6 text-sm">
+            <a id="nav-home" href="/" class="text-blue-600 dark:text-blue-400 font-bold transition">Home</a>
+            <a id="nav-dashboard" href="/dashboard" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Dashboard</a>
+            <a id="nav-docs" href="/docs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Docs</a>
+            <a id="nav-specs" href="/specs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">Specs</a>
+            <a id="nav-about" href="/about" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition">About</a>
+          </div>
+          <!-- Theme Switcher Button -->
+          <button id="theme-toggle" onclick="toggleTheme()" class="text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 transition">
+            <!-- Sun Icon (shows in dark mode) -->
+            <svg id="theme-toggle-light-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.46 5.05L5.75 4.343a1 1 0 10-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+            <!-- Moon Icon (shows in light mode) -->
+            <svg id="theme-toggle-dark-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Hero Section -->
+    <main class="flex-grow flex flex-col justify-center px-6 py-16 md:py-24">
+      <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        
+        <!-- Left: Text content -->
+        <div class="lg:col-span-7 text-left space-y-6">
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-[1.1]">
+            SNM SysDiag <br>
+            <span class="text-zinc-400 dark:text-zinc-500">System Telemetry.</span>
+          </h1>
+
+          <p class="text-base md:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-xl">
+            A lightweight, real-time diagnostic toolkit designed for monitoring CPU core loads, storage read/write performance, network speeds, and GPU temperatures directly in your browser.
+          </p>
+
+          <!-- Buttons -->
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <a id="btn-launch-dashboard" href="/dashboard" 
+               class="inline-flex justify-center items-center bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-semibold py-2.5 px-6 rounded-lg text-sm transition duration-200 shadow hover:shadow-md">
+              Open Dashboard
+            </a>
+            <a id="btn-learn-more" href="/specs" 
+               class="inline-flex justify-center items-center bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold py-2.5 px-6 rounded-lg text-sm border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition duration-200">
+              Technical Specs
+            </a>
+          </div>
+
+          <!-- Small details list -->
+          <div class="grid grid-cols-2 gap-4 pt-6 border-t border-zinc-200 dark:border-zinc-900 font-mono text-xs text-zinc-500">
+            <div>
+              <span class="text-zinc-400 dark:text-zinc-500 block mb-1">Backend Engine</span>
+              Flask &bull; psutil &bull; GPUtil
+            </div>
+            <div>
+              <span class="text-zinc-400 dark:text-zinc-500 block mb-1">Target Application</span>
+              Hardware Capability Diagnostics
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: HTML/CSS Mockup of the actual Web Dashboard -->
+        <div class="lg:col-span-5 w-full">
+          <div class="relative w-full rounded-xl border border-zinc-200 dark:border-zinc-800/80 bg-zinc-100/50 dark:bg-zinc-900/30 shadow-xl dark:shadow-2xl overflow-hidden backdrop-blur-sm">
+            <!-- Browser Mockup Header -->
+            <div class="flex items-center justify-between bg-zinc-100 dark:bg-zinc-900/60 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800/80">
+              <div class="flex space-x-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-zinc-800 border border-zinc-400/50 dark:border-zinc-700"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-zinc-800 border border-zinc-400/50 dark:border-zinc-700"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-zinc-800 border border-zinc-400/50 dark:border-zinc-700"></span>
+              </div>
+              <div class="bg-white dark:bg-zinc-950 text-[10px] text-zinc-500 font-mono px-4 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 select-none">
+                localhost:5000/dashboard
+              </div>
+              <span class="text-[9px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded font-mono uppercase tracking-wider">Live</span>
+            </div>
+
+            <!-- Mini Dashboard Contents -->
+            <div class="p-4 space-y-3.5 text-left select-none bg-zinc-50/50 dark:bg-transparent">
+              
+              <!-- Mini Hardware Score Card -->
+              <div class="bg-white dark:bg-zinc-950/80 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800/60 flex justify-between items-center shadow-sm dark:shadow-none">
+                <div>
+                  <div class="text-[9px] text-zinc-500 font-bold uppercase tracking-wider font-mono">Hardware Score</div>
+                  <div class="text-[11px] text-zinc-600 dark:text-zinc-400 mt-1">CPU: <span class="text-zinc-800 dark:text-zinc-300 font-semibold font-mono">32</span>/40 &bull; GPU: <span class="text-zinc-800 dark:text-zinc-300 font-semibold font-mono">24</span>/30</div>
+                </div>
+                <div class="text-xl font-extrabold text-blue-600 dark:text-blue-500 bg-zinc-100 dark:bg-zinc-900 px-3 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono">
+                  84
+                </div>
+              </div>
+
+              <!-- CPU & GPU Grid -->
+              <div class="grid grid-cols-2 gap-3">
+                <!-- CPU Mini Card -->
+                <div class="bg-white dark:bg-zinc-950/80 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800/60 space-y-2 shadow-sm dark:shadow-none">
+                  <div class="text-[9px] text-zinc-500 font-bold uppercase font-mono">CPU Load</div>
+                  <div class="text-lg font-extrabold text-blue-500 dark:text-blue-400 font-mono">38%</div>
+                  <!-- Core Grid Mock -->
+                  <div class="grid grid-cols-4 gap-1">
+                    <div class="h-4 bg-zinc-100 dark:bg-zinc-900 rounded overflow-hidden relative border border-zinc-200/60 dark:border-zinc-800/40">
+                      <div class="absolute bottom-0 left-0 right-0 bg-blue-500 h-[20%]"></div>
+                    </div>
+                    <div class="h-4 bg-zinc-100 dark:bg-zinc-900 rounded overflow-hidden relative border border-zinc-200/60 dark:border-zinc-800/40">
+                      <div class="absolute bottom-0 left-0 right-0 bg-blue-500 h-[60%]"></div>
+                    </div>
+                    <div class="h-4 bg-zinc-100 dark:bg-zinc-900 rounded overflow-hidden relative border border-zinc-200/60 dark:border-zinc-800/40">
+                      <div class="absolute bottom-0 left-0 right-0 bg-yellow-500 h-[85%]"></div>
+                    </div>
+                    <div class="h-4 bg-zinc-100 dark:bg-zinc-900 rounded overflow-hidden relative border border-zinc-200/60 dark:border-zinc-800/40">
+                      <div class="absolute bottom-0 left-0 right-0 bg-blue-500 h-[10%]"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- GPU Mini Card -->
+                <div class="bg-white dark:bg-zinc-950/80 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800/60 space-y-1.5 shadow-sm dark:shadow-none">
+                  <div class="text-[9px] text-zinc-500 font-bold uppercase font-mono">NVIDIA GPU</div>
+                  <div class="flex justify-between items-baseline pt-0.5">
+                    <span class="text-lg font-extrabold text-emerald-500 dark:text-emerald-400 font-mono">45%</span>
+                    <span class="text-[10px] text-zinc-600 dark:text-zinc-400 font-mono">68°C</span>
+                  </div>
+                  <div class="w-full bg-zinc-100 dark:bg-zinc-900 h-1.5 rounded overflow-hidden">
+                    <div class="bg-emerald-500 h-full" style="width: 45%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Storage & Network Speed Card -->
+              <div class="bg-white dark:bg-zinc-950/80 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800/60 space-y-2 shadow-sm dark:shadow-none">
+                <div class="text-[9px] text-zinc-500 font-bold uppercase font-mono">Storage & Network Speed</div>
+                <div class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                  <div class="text-zinc-500">
+                    Read: <span class="text-zinc-700 dark:text-zinc-300 font-bold">452 MB/s</span>
+                  </div>
+                  <div class="text-zinc-500">
+                    Write: <span class="text-zinc-700 dark:text-zinc-300 font-bold">210 MB/s</span>
+                  </div>
+                  <div class="text-zinc-500 col-span-2 border-t border-zinc-200 dark:border-zinc-900/60 pt-1.5 flex justify-between">
+                    <span>Down: <span class="text-zinc-700 dark:text-zinc-300 font-bold">12.4 MB/s</span></span>
+                    <span>Up: <span class="text-zinc-700 dark:text-zinc-300 font-bold">1.8 MB/s</span></span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-900 py-6 text-center text-xs text-zinc-500 mt-auto font-mono">
+      <div class="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-zinc-500 dark:text-zinc-500">
+        <span>&copy; SNM SysDiag Telemetry System.</span>
+        <div class="space-x-4">
+          <a href="/dashboard" class="hover:text-zinc-700 dark:hover:text-zinc-400 transition">Launch Panel</a>
+          <span>&bull;</span>
+          <a href="/docs" class="hover:text-zinc-700 dark:hover:text-zinc-400 transition">Documentation</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Interactive script for Theme Toggle -->
+    <script>
+      function updateThemeIcons() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        if (isDark) {
+          lightIcon.classList.remove('hidden');
+          darkIcon.classList.add('hidden');
+        } else {
+          lightIcon.classList.add('hidden');
+          darkIcon.classList.remove('hidden');
+        }
+      }
+      
+      function toggleTheme() {
+        if (document.documentElement.classList.contains('dark')) {
+          document.documentElement.classList.remove('dark');
+          localStorage.setItem('theme', 'light');
+        } else {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('theme', 'dark');
+        }
+        updateThemeIcons();
+      }
+      
+      // Initial icon state setup
+      updateThemeIcons();
+    </script>
+  </body>
+</html>
